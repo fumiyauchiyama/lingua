@@ -198,6 +198,8 @@ def get_is_master() -> bool:
 def get_master_port(job_id: int) -> int:
     if get_is_torch_run():
         return int(os.environ["MASTER_PORT"])
+    elif get_is_mpi_run():
+        return int(os.environ["MASTER_PORT"])
     else:
         MIN_MASTER_PORT, MAX_MASTER_PORT = (20000, 60000)
         rng = random.Random(job_id)
@@ -214,9 +216,7 @@ def get_master_addr() -> str:
         )
         return hostnames.split()[0].decode("utf-8")
     elif get_is_mpi_run():
-        # FIXME: MASTER_ADDR is set to localhost for now. Not available for multiple nodes.
-        logger.warning("MPI run detected, MASTER_ADDR is set to localhost")
-        return "127.0.0.1"
+        return os.environ["MASTER_ADDR"]
     else:
         return "127.0.0.1"
 
@@ -269,6 +269,9 @@ def setup_torch_distributed(dist_args):
         if get_is_mpi_run():
             # FIXME: Thi is only for Wisteria MPI runs. Need to generalize
             job_id = int(os.environ.get("PJM_JOBID", -1))
+        else:
+            # for ABCI
+            job_id = int(os.environ.get("PBS_JOBID", -1)[:5])
     os.environ["MASTER_PORT"] = str(
         get_master_port(job_id=job_id)
     )

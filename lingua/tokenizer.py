@@ -92,6 +92,12 @@ class SentencePieceTokenizer(Tokenizer):
         self.bos_id: int = self.sp_model.bos_id()
         self.eos_id: int = self.sp_model.eos_id()
         self.pad_id: int = self.sp_model.pad_id()
+
+        if "crypto" in model_path or "encrypted_tokenizers" in model_path:
+            self.bos_id = self.sp_model.piece_to_id("<s>")
+            self.eos_id = self.sp_model.piece_to_id("</s>")
+            self.pad_id = self.sp_model.piece_to_id("<pad>")
+
         logger.info(
             f"#words: {self.n_words} - BOS ID: {self.bos_id} - EOS ID: {self.eos_id}"
         )

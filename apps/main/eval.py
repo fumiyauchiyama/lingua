@@ -29,6 +29,9 @@ from lingua.distributed import (
     get_world_size,
     setup_torch_distributed,
 )
+import datasets
+
+datasets.config.HF_DATASETS_TRUST_REMOTE_CODE = True
 
 EVAL_FOLDER_NAME = "{:010d}"
 
@@ -66,6 +69,7 @@ class ValidationArgs:
     use_val_from_train_src: bool = True # Use the validation set from training sources
     root_dir: str = ""
     sources: List[str] = field(default_factory=list) # Other sources to eval on
+    val_file_pattern: str = "*.val.jsonl"
 
 @dataclass
 class EvalArgs:
@@ -174,7 +178,7 @@ def eval_on_val(generator, val_args: ValidationArgs, train_cfg):
             path = os.path.join(train_cfg.data.root_dir, src)
             srcs[path] = 1.0
 
-    multi_state = init_choice_state("", srcs, 0, get_global_rank(), get_world_size(), "*.val.jsonl")
+    multi_state = init_choice_state("", srcs, 0, get_global_rank(), get_world_size(), val_args.val_file_pattern)
     path_to_iter = setup_sources(multi_state)
 
     max_gen_len = generator.max_gen_len

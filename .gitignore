@@ -11,3 +11,5 @@ dump
 __pycache__
 .venv
 core.*
+eval_privacy_data
+jsons

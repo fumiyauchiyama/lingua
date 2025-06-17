@@ -1,5 +1,5 @@
 dump_dir: dump/exp2_cryptolm_1_llama_a_pt
-steps: 241_216
+steps: 46_846
 probe_freq: null
 seed: 0
 
@@ -16,7 +16,7 @@ distributed:
   model_dtype: bf16
   matmul_allow_tf32: false
   selective_activation_checkpointing: false
-  dp_shard: 2
+  dp_shard: 1
   tp_size: 1
 
 model:
@@ -25,12 +25,12 @@ model:
   n_heads: 16
 
 data:
-  root_dir: /work/gb20/i16152/data/cryptollm
+  root_dir: /groups/gcf51099/fumiyau/repos/hf/fumiyau
   sources:
-      data_dropped_encrypted_1_chunked: 18051.0
-      data_final_0.5_pretrain_encrypted_1_chunked: 4806260.0
-  batch_size: 24
-  prefetch_size: 48
+      data_dropped_encrypted_1_chunked_n1: 18051.0
+      data_final_0.5_pretrain_encrypted_1_chunked_n1: 4806260.0
+  batch_size: 48
+  prefetch_size: 96
   seq_len: 2048
   n_views: 2
   load_async: true
@@ -38,7 +38,7 @@ data:
   add_eos: true
   tokenizer:
     name: sp
-    path: /work/gb20/i16152/data/cryptollm/tokenizer/sp_model_pt_poly1/sp_model_pt_poly1.model
+    path: /groups/gcf51099/fumiyau/repos/hf/fumiyau/sp_model_pt_poly1_v2/sp_model_pt_poly1_v2.model
 
 profiling:
   run: true
@@ -49,10 +49,10 @@ profiling:
 
 checkpoint:
   dump:
-    every: 2500
+    every: 5000
     keep: 3
   eval:
-    every: 5000
+    every: 10000
     keep: 1
 
 logging:
@@ -73,6 +73,6 @@ eval:
   validation:
     max_steps: 1000
     use_val_from_train_src: false
-    root_dir: /work/gb20/i16152/data/cryptollm
+    root_dir: /groups/gcf51099/fumiyau/repos/hf/fumiyau
     sources:
-      - data_final_0.5_pretrain_encrypted_1_chunked
+      - data_final_0.5_pretrain_encrypted_1_chunked_n1
