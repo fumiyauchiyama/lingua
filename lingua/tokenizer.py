@@ -47,6 +47,29 @@ class MockTokenizer(Tokenizer):
         return tokens
 
 
+class TokenDataTokenizer(Tokenizer):
+    def __init__(self):
+        self.bos_id = 15999
+        self.eos_id = 31999
+        self.n_words = 32000
+
+    def encode(self, s: List[int], add_bos: bool = False, add_eos: bool = False):
+        tokens = [self.bos_id] * add_bos + s + [self.eos_id] * add_eos
+        return tokens
+
+    def decode(self, tokens: List[int]):
+        raise ValueError(
+            "TokenDataTokenizer does not support decoding. Use a different tokenizer for decoding."
+        )
+
+    def get_token_offsets(
+        self, text: str, tokens: Optional[List[int]] = None
+    ) -> Tuple[List[str], List[int]]:
+        raise ValueError(
+            "TokenDataTokenizer does not support getting token offsets. Use a different tokenizer for this functionality."
+        )
+
+
 class ByteTokenizer(Tokenizer):
     def __init__(self):
         self.bos_id = 256
@@ -311,5 +334,7 @@ def build_tokenizer(name: str, path: Optional[str] = None) -> Tokenizer:
         return PolyEncryptedTokenizer()
     elif name == "hf":
         return HFTokenizer(path)
+    elif name == "token":
+        return TokenDataTokenizer()
     else:
         raise NotImplementedError(f"{name} tokenizer type is not implemented")

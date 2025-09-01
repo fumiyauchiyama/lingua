@@ -16,7 +16,7 @@ import xformers
 from apps.main.transformer import LMTransformer, LMTransformerArgs
 from lingua.args import dataclass_from_dict
 from lingua.checkpoint import CONSOLIDATE_NAME
-from lingua.tokenizer import Tokenizer, build_tokenizer
+from lingua.tokenizer import Tokenizer, build_tokenizer, TokenDataTokenizer
 from lingua.transformer import (
     Attention,
     causal_mask,
@@ -361,6 +361,17 @@ class PackedCausalTransformerGenerator:
 
             for seq_id, tok in enumerate(start_token.squeeze(0).tolist()):
                 generated_tokens[seq_id].append(tok)
+
+            if isinstance(self.tokenizer, TokenDataTokenizer):
+                for p, logit in zip(
+                    batch, prompt_logits.squeeze(0).split(lengths.tolist())
+                ):
+                    x = logit[:-1]
+                    y = torch.tensor(p[1:], device=x.device)
+                    loglikelihood.append(-F.cross_entropy(x, y, reduction="none").cpu())
+                    greedy.append((x.argmax(dim=-1) == y).cpu())
+                
+                return generation, loglikelihood, greedy
 
             current_token = start_token
             for i in range(1, self.max_gen_len):

@@ -12,7 +12,7 @@ import os
 from pathlib import Path
 from queue import Full
 from typing import Dict, Any, Iterator, Optional, TypedDict
-from lingua.tokenizer import build_tokenizer, TokenizerArgs
+from lingua.tokenizer import build_tokenizer, TokenizerArgs, TokenDataTokenizer
 import numpy as np
 import logging
 
@@ -226,13 +226,22 @@ def tokenize(
     - (tokens, state) pairs, where `tokens` is a list of tokenized text, and `state` is the original state from the iterator.
     """
     tokenizer = build_tokenizer(name=tokenizer_type, path=tokenizer_path)
+    use_token_field = isinstance(tokenizer, TokenDataTokenizer)
     for content, state in iterator:
-        assert (
-            "text" in content or "content" in content
-        ), "JSON line must contain either text or content key"
-        content_key = "text" if ("text" in content) else "content"
-        text = content[content_key]
-        tokens = tokenizer.encode(text, add_bos=add_bos, add_eos=add_eos)
+        if use_token_field:
+            assert "tokens" in content, (
+                "JSON line must contain tokens key when using tokendata tokenizer"
+            )
+            tokens = tokenizer.encode(
+                list(content["tokens"]), add_bos=add_bos, add_eos=add_eos
+            )
+        else:
+            assert (
+                "text" in content or "content" in content
+            ), "JSON line must contain either text or content key"
+            content_key = "text" if ("text" in content) else "content"
+            text = content[content_key]
+            tokens = tokenizer.encode(text, add_bos=add_bos, add_eos=add_eos)
         yield tokens, TokenizerState(
             it_state=state,
             add_bos=add_bos,
