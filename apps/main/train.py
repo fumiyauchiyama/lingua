@@ -103,6 +103,9 @@ class TrainArgs:
     async_eval_gpus: Optional[int] = None
     eval: Optional[Any] = None
 
+    reset_token_embeddings: bool = False
+    train_only_embeddings: bool = False
+
 
 @dataclass
 class TrainState(Stateful):
@@ -278,6 +281,16 @@ def train(args: TrainArgs):
             logger.info(f"Loading initial model from {args.checkpoint.init_ckpt_path}")
             load_from_checkpoint(args.checkpoint.init_ckpt_path, model, model_key="model") # Put model_key="" if its directly the model checkpoint
             model.rope_embeddings.reset_parameters() # For RoPe initialization since it's a buffer it might not be loaded
+            if args.reset_token_embeddings:
+                logger.info("Resetting token embeddings")
+                model.reset_token_embeddings()
+            if args.train_only_embeddings:
+                logger.info("Freezing all parameters except token embeddings")
+                for name, param in model.named_parameters():
+                    if "tok_embeddings" not in name and "output" not in name:
+                        param.requires_grad = False
+                    else:
+                        logger.info(f"Training {name}")
         else:
             with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
                 torch.manual_seed(args.model.seed)

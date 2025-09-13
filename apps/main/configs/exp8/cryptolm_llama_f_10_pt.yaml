@@ -1,0 +1,73 @@
+dump_dir: dump/exp8_cryptolm_llama_f_10_pt
+name: exp8_cryptolm_llama_f_10_pt
+steps: 7564
+probe_freq: null
+seed: 0
+
+optim:
+  lr: 3e-4
+  weight_decay: 0.033
+  warmup: 5000
+  lr_min_ratio: 0.000001
+  clip: 1.0
+
+distributed:
+  fsdp_type: full_shard
+  compile: false
+  model_dtype: bf16
+  matmul_allow_tf32: false
+  selective_activation_checkpointing: false
+  dp_shard: 16
+  tp_size: 1
+
+model:
+  dim: 1536
+  n_layers: 16
+  n_heads: 12
+
+data:
+  root_dir: data/cryptollm_exp8
+  sources:
+      permuted_dropped_chunk_250901_key_10: 180510.0
+      permuted_data_final_0.5_pretrain_chunk_250901_key_10: 4806260.0
+      permuted_data_final_0.25_pretrain_chunk_01_250901_key_10: 2409781.0
+  batch_size: 32
+  prefetch_size: 96
+  seq_len: 2048
+  n_views: 2
+  load_async: true
+  add_bos: false
+  add_eos: false
+  tokenizer:
+    name: token
+
+profiling:
+  run: true
+  mem_warmup: 0
+  mem_steps: 4
+  profile_warmup: 100
+  profile_steps: 4
+
+checkpoint:
+  dump:
+    every: 1000
+    keep: 3
+  eval:
+    every: 2000
+    keep: 1
+
+logging:
+    freq: 10
+    wandb:
+        project: "cryptollm-lingua"
+
+eval:
+  generator:
+    max_tokens: 4096
+    dtype: bf16
+  validation:
+    max_steps: 1000
+    use_val_from_train_src: false
+    root_dir: data/cryptollm_exp8
+    sources:
+      - permuted_data_final_0.5_pretrain_chunk_250901_key_10
